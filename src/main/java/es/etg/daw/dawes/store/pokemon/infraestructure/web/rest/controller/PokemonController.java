@@ -1,10 +1,10 @@
-package es.etg.daw.dawes.store.pokemon.infraestructure.web.mvc.controller;
+package es.etg.daw.dawes.store.pokemon.infraestructure.web.rest.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
-
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import es.etg.daw.dawes.store.pokemon.application.command.CreatePokemonCommand;
 import es.etg.daw.dawes.store.pokemon.application.command.EditPokemonCommand;
@@ -14,10 +14,11 @@ import es.etg.daw.dawes.store.pokemon.application.service.DeletePokemonService;
 import es.etg.daw.dawes.store.pokemon.application.service.EditPokemonService;
 import es.etg.daw.dawes.store.pokemon.domain.model.Pokemon;
 import es.etg.daw.dawes.store.pokemon.infraestructure.mapper.PokemonMapper;
-import es.etg.daw.dawes.store.pokemon.infraestructure.web.mvc.dto.PokemonRequest;
-import es.etg.daw.dawes.store.pokemon.infraestructure.web.mvc.dto.PokemonResponse;
+import es.etg.daw.dawes.store.pokemon.infraestructure.web.rest.dto.PokemonRequest;
+import es.etg.daw.dawes.store.pokemon.infraestructure.web.rest.dto.PokemonResponse;
 import jakarta.validation.Valid;
 
+import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
@@ -47,52 +48,46 @@ public class PokemonController {
 
     @PostMapping
     @ResponseBody
-    public String createPokemon(
+    public ResponseEntity<PokemonResponse> createPokemon(
       @Valid 
       PokemonRequest request) {
-        CreatePokemonCommand commando = pokemonMapper.toCommand(request);
+        CreatePokemonCommand comando = pokemonMapper.toCommand(request);
+        Pokemon pokemon = createPokemonService.createPokemon(comando);
+        PokemonResponse response = pokemonMapper.toResponse(pokemon);
 
-        Pokemon pokemon = createPokemonService.createPokemon(commando);
-        
-        return """
-            <!DOCTYPE html>
-            <html lang="es">
-              <head>
-                <meta charset="UTF-8">
-                <title>Pokemon</title>
-              </head>
-              <body>
-                <h1>Pokemon: %s - %s</h1>
-                <p>Tipo: %s </p>
-                <p>Precio: %s </p>
-                <p>Creado el: %s </p>
-              </body>
-            </html>
-            """.formatted(pokemon.getId(), pokemon.getNombre(), pokemon.getTipo(), pokemon.getPrecio(), pokemon.getCreatedAt());
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(pokemon.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(response);
     }
 
     @GetMapping
     @ResponseBody 
-    public List<PokemonResponse> allPokemon(){
-      return findPokemonService.findAll()
+    public ResponseEntity<List<PokemonResponse>> allPokemon(){
+      List<PokemonResponse> pokemons = findPokemonService.findAll()
               .stream()
-                      .map(pokemonMapper::toResponse)
-                      .toList();
+              .map(pokemonMapper::toResponse)
+              .toList();
+
+      return ResponseEntity.ok(pokemons);
     }
 
     @DeleteMapping ("/{id}")
-    public ResponseEntity<?> deletePokemon(@PathVariable int id){
+    public ResponseEntity<Void> deletePokemon(@PathVariable int id){
       deletePokemonService.delete(id);
       return ResponseEntity.noContent().build();
-
     }
 
     @PutMapping("/{id}")
     @ResponseBody 
-    public PokemonResponse editPokemon(@PathVariable int id, @Valid @RequestBody PokemonRequest pokemonRequest) {
-    EditPokemonCommand comando = pokemonMapper.toCommand(id, pokemonRequest);
-    Pokemon pokemon = editPokemonService.update(comando);
-      return pokemonMapper.toResponse(pokemon);
+    public ResponseEntity<PokemonResponse> editPokemon(
+        @PathVariable int id,
+        @Valid @RequestBody PokemonRequest pokemonRequest) {
+      EditPokemonCommand comando = pokemonMapper.toCommand(id, pokemonRequest);
+      Pokemon pokemon = editPokemonService.update(comando);
+      return ResponseEntity.ok(pokemonMapper.toResponse(pokemon));
     }
     
 }
