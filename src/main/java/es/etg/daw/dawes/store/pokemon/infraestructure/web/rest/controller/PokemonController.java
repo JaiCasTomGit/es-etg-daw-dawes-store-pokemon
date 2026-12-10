@@ -47,10 +47,11 @@ public class PokemonController {
     private final PokemonMapper pokemonMapper;
 
     @PostMapping
-    @ResponseBody
     public ResponseEntity<PokemonResponse> createPokemon(
       @Valid 
+      @RequestBody
       PokemonRequest request) {
+
         CreatePokemonCommand comando = pokemonMapper.toCommand(request);
         Pokemon pokemon = createPokemonService.createPokemon(comando);
         PokemonResponse response = pokemonMapper.toResponse(pokemon);
@@ -74,20 +75,21 @@ public class PokemonController {
       return ResponseEntity.ok(pokemons);
     }
 
-    @DeleteMapping ("/{id}")
-    public ResponseEntity<Void> deletePokemon(@PathVariable int id){
-      deletePokemonService.delete(id);
-      return ResponseEntity.noContent().build();
-    }
+
 
     @PutMapping("/{id}")
-    @ResponseBody 
     public ResponseEntity<PokemonResponse> editPokemon(
         @PathVariable int id,
         @Valid @RequestBody PokemonRequest pokemonRequest) {
+
       EditPokemonCommand comando = pokemonMapper.toCommand(id, pokemonRequest);
       Pokemon pokemon = editPokemonService.update(comando);
       return ResponseEntity.ok(pokemonMapper.toResponse(pokemon));
+    }
+        @DeleteMapping ("/{id}")
+    public ResponseEntity<Void> deletePokemon(@PathVariable int id){
+      deletePokemonService.delete(id);
+      return ResponseEntity.noContent().build();
     }
     
 }

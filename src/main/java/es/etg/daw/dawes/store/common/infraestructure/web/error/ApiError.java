@@ -14,7 +14,8 @@ public enum ApiError {
     private final String prefix;
 
     ApiError(HttpStatus status, String prefix) {
-        this.status = status;
+        this.status = status; 
+        
         this.prefix = prefix;
     }
 
