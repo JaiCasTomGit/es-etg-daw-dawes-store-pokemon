@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 
 @Controller 
-@RequestMapping ("/pokemons") 
+@RequestMapping ("/api/v1/pokemons") 
 @RequiredArgsConstructor 
 
 public class PokemonController {
